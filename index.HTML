@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MENU BEAZI - Gestão Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #e8cdd1; --card: #ffffff; --text: #5d4037; --accent: #d81b60;
+            --font-titulo: 'Pacifico', cursive; --font-corpo: 'Poppins', sans-serif;
+            --rosa: #ff80ab; --verde: #4caf50;
+        }
+        [data-theme="dark"] {
+            --bg: #850d34; --card: #4a061c; --text: #ffebee; --accent: #ff80ab;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-corpo); }
+        body { background-color: var(--bg); color: var(--text); transition: 0.3s; min-height: 100vh; padding-bottom: 50px; }
+        
+        h1, h2, h3, .titulo { font-family: var(--font-titulo) !important; font-weight: normal; }
+
+        header { display: flex; justify-content: space-between; align-items: center; padding: 20px; max-width: 1200px; margin: 0 auto; }
+        .logo-img { height: 60px; object-fit: contain; }
+        .btn-tema { background: var(--card); border: none; padding: 10px; border-radius: 50%; cursor: pointer; font-size: 1.5rem; }
+
+        /* Carousel Home */
+        .container { display: flex; gap: 20px; padding: 20px; overflow-x: auto; scroll-snap-type: x mandatory; justify-content: center; }
+        .card-menu { 
+            min-width: 300px; height: 450px; border-radius: 35px; 
+            cursor: pointer; scroll-snap-align: center; display: flex; flex-direction: column; 
+            align-items: center; justify-content: center; border: 8px solid rgba(255,255,255,0.3);
+            transition: 0.3s; box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+            background-size: cover; background-position: center; position: relative; overflow: hidden;
+        }
+        .card-menu::before { content: ""; position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.3); z-index: 1; }
+        .card-menu h2 { color: white; font-size: 2.5rem; z-index: 2; text-shadow: 2px 2px 8px rgba(0,0,0,0.5); }
+        .card-menu:hover { transform: scale(1.03); }
+
+        /* Modais */
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: flex-start; z-index: 1000; overflow-y: auto; padding: 20px; backdrop-filter: blur(5px); }
+        .modal { background: var(--card); width: 100%; max-width: 750px; border-radius: 35px; padding: 30px; position: relative; margin-top: 10px; color: var(--text); box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        
+        input, select, textarea { width: 100%; padding: 14px; margin: 10px 0; border-radius: 15px; border: 2px solid rgba(0,0,0,0.1); background: var(--card); color: inherit; font-size: 1rem; }
+        .btn { padding: 15px 25px; border-radius: 30px; border: none; cursor: pointer; font-weight: bold; transition: 0.2s; margin: 5px 2px; text-transform: uppercase; letter-spacing: 1px; }
+        .btn-add { background: var(--accent); color: white; }
+        .btn-verde { background: var(--verde); color: white; }
+        .btn-rosa { background: var(--rosa); color: white; }
+
+        /* Estoque Accordion */
+        .estoque-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: rgba(0,0,0,0.05); padding: 15px; border-radius: 15px; }
+        .arrow { transition: 0.3s; font-size: 1.5rem; }
+        .collapsed .arrow { transform: rotate(-90deg); }
+        #estoqueLista { overflow: hidden; transition: 0.3s; }
+
+        /* Receitas */
+        .rec-img-container { width: 200px; height: 200px; margin: 15px auto; overflow: hidden; border-radius: 20px; border: 4px solid var(--bg); display: flex; justify-content: center; align-items: center; }
+        .rec-img-square { width: 100%; height: 100%; object-fit: cover; }
+        .receita-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; margin-top: 25px; }
+        .receita-item { background: rgba(0,0,0,0.05); border-radius: 25px; padding: 15px; text-align: center; }
+
+        /* Orçamento */
+        .finance-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .finance-box { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 25px; }
+        .stat { padding: 20px; border-radius: 25px; color: white; text-align: center; }
+
+        /* Calendário */
+        .cal-nav { display: flex; justify-content: space-between; align-items: center; margin: 20px 0; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+        .dia { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: rgba(0,0,0,0.05); cursor: pointer; position: relative; }
+        .dia.tem-pedido::after { content: ""; width: 8px; height: 8px; background: var(--rosa); border-radius: 50%; position: absolute; bottom: 5px; }
+        .dia.hoje { border: 2px solid var(--accent); font-weight: bold; }
+
+        @media (max-width: 768px) { .container { justify-content: flex-start; } .card-menu { min-width: 85vw; } .finance-box { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <img src="LOGOMENU" alt="Menu Beazi" class="logo-img" onerror="this.src='https://via.placeholder.com/150x60?text=Menu+Beazi'">
+        <button class="btn-tema" onclick="toggleTheme()" id="themeBtn">☀️</button>
+    </header>
+
+    <main class="container">
+        <div class="card-menu" style="background-image: url('IMG-ESTOQUE')" onclick="openModal('estoque')">
+            <h2>Estoque</h2>
+        </div>
+        <div class="card-menu" style="background-image: url('IMG-VENDAS')" onclick="openModal('vendas')">
+            <h2>Vendas</h2>
+        </div>
+        <div class="card-menu" style="background-image: url('IMG-ORÇAMENTO')" onclick="openModal('orcamento')">
+            <h2>Orçamento</h2>
+        </div>
+    </main>
+
+    <!-- Modal Principal -->
+    <div class="overlay" id="mainOverlay">
+        <div class="modal">
+            <h2 id="modalTitle" class="titulo">Título</h2>
+            <div id="modalBody"></div>
+            <div id="modalFooter" style="margin-top: 25px; display: flex; gap: 10px;">
+                <button class="btn btn-add" style="flex: 1; background: #999;" onclick="closeModal()">FECHAR</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Banco de Dados Local
+        let db = JSON.parse(localStorage.getItem('beazi_v4')) || {
+            produtos: [], receitas: [], clientes: [], pedidos: [], 
+            pronto: {}, financeiroManual: {}
+        };
+
+        let viewDate = new Date(); // Para controlar o mês do calendário e financeiro
+
+        function save() { 
+            localStorage.setItem('beazi_v4', JSON.stringify(db)); 
+        }
+
+        function toggleTheme() {
+            const b = document.body;
+            const theme = b.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            b.setAttribute('data-theme', theme);
+            document.getElementById('themeBtn').innerText = theme === 'light' ? '☀️' : '🌙';
+        }
+
+        function openModal(type) {
+            const body = document.getElementById('modalBody');
+            const title = document.getElementById('modalTitle');
+            document.getElementById('mainOverlay').style.display = 'flex';
+
+            if (type === 'estoque') {
+                title.innerText = "Estoque & Receitas";
+                renderEstoque(body);
+            } else if (type === 'vendas') {
+                title.innerText = "Pedidos & Entregas";
+                renderVendas(body);
+            } else if (type === 'orcamento') {
+                title.innerText = "Gestão Financeira";
+                renderOrcamento(body);
+            }
+        }
+
+        function closeModal() { document.getElementById('mainOverlay').style.display = 'none'; }
+
+        // --- MÓDULO ESTOQUE ---
+        function renderEstoque(el) {
+            el.innerHTML = `
+                <div class="estoque-header" onclick="toggleEstoqueList(this)">
+                    <h3 class="titulo">Produtos Primários</h3>
+                    <span class="arrow">▼</span>
+                </div>
+                <div id="estoqueLista">
+                    <table style="width:100%; border-collapse: collapse; margin: 15px 0;">
+                        <thead><tr style="text-align:left"><th>Produto</th><th>Qtd</th><th>Valor</th><th></th></tr></thead>
+                        <tbody id="listaProds">
+                            ${db.produtos.map((p, i) => `
+                                <tr>
+                                    <td><input value="${p.nome}" onchange="updateP(${i},'nome',this.value)"></td>
+                                    <td><input type="number" value="${p.qtd}" onchange="updateP(${i},'qtd',this.value)"></td>
+                                    <td><input type="number" value="${p.valor}" onchange="updateP(${i},'valor',this.value)"></td>
+                                    <td><button class="btn-rosa" style="padding:5px 10px" onclick="remP(${i})">X</button></td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <button class="btn btn-add" onclick="addP()">+ ADICIONAR PRODUTO</button>
+                    <button class="btn btn-verde" onclick="save(); alert('Produtos Salvos!')">Salvar Itens</button>
+                </div>
+
+                <h3 class="titulo" style="margin-top:40px">Minhas Receitas</h3>
+                <button class="btn btn-add" onclick="formReceita()">+ CRIAR RECEITA</button>
+                <div class="receita-grid">
+                    ${db.receitas.map((r, i) => `
+                        <div class="receita-item">
+                            <div class="rec-img-container" style="width:100%; height:150px">
+                                <img src="${r.foto || ''}" class="rec-img-square">
+                            </div>
+                            <b style="font-size:1.1rem">${r.nome}</b><br>
+                            <button class="btn btn-verde" style="padding:8px 15px; margin-top:10px" onclick="formReceita(${i})">EDITAR</button>
+                            <button class="btn btn-rosa" style="padding:8px 15px" onclick="remR(${i})">EXCLUIR</button>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function toggleEstoqueList(header) {
+            const lista = document.getElementById('estoqueLista');
+            header.classList.toggle('collapsed');
+            lista.style.display = lista.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function updateP(i,k,v){ db.produtos[i][k]=v; save(); }
+        function addP(){ db.produtos.push({nome:'',qtd:0,valor:0}); renderEstoque(document.getElementById('modalBody')); }
+        function remP(i){ db.produtos.splice(i,1); save(); renderEstoque(document.getElementById('modalBody')); }
+        function remR(i){ if(confirm('Excluir esta receita?')){db.receitas.splice(i,1); save(); renderEstoque(document.getElementById('modalBody'));}}
+
+        function formReceita(idx = null) {
+            const edit = idx !== null;
+            const r = edit ? db.receitas[idx] : {nome:'', rende: 1, foto:'', ings: [], pSugerido: 0};
+            
+            document.getElementById('modalBody').innerHTML = `
+                <h3 class="titulo">${edit ? 'Editar' : 'Nova'} Receita</h3>
+                <label>Nome do Doce:</label>
+                <input type="text" id="rNome" value="${r.nome}">
+                <label>QTD Produzida (Rendimento):</label>
+                <input type="number" id="rRende" value="${r.rende}">
+                <label>Adicionar Foto:</label>
+                <input type="file" accept="image/*" onchange="readImg(this)">
+                <div class="rec-img-container" id="previewContainer">
+                    <img src="${r.foto}" class="rec-img-square" id="rImg">
+                </div>
+                
+                <h4>Ingredientes</h4>
+                <div id="ingList">${r.ings.map((ing, i) => renderIngLinha(ing.nome, ing.qtd)).join('')}</div>
+                <button class="btn btn-add" onclick="addIng()">+ INGREDIENTE</button>
+                <button class="btn btn-verde" style="width:100%; margin-top:20px" onclick="saveR(${idx})">SALVAR RECEITA</button>
+                <datalist id="pList">${db.produtos.map(p => `<option value="${p.nome}">`).join('')}</datalist>
+            `;
+        }
+
+        let tempImg = "";
+        function readImg(input) {
+            const f = input.files[0];
+            const reader = new FileReader();
+            reader.onload = e => { tempImg = e.target.result; document.getElementById('rImg').src = tempImg; };
+            reader.readAsDataURL(f);
+        }
+
+        function renderIngLinha(n='', q=0) {
+            return `<div style="display:flex; gap:10px"><input list="pList" placeholder="Produto" class="in-nome" value="${n}"><input type="number" placeholder="Qtd" class="in-qtd" value="${q}"></div>`;
+        }
+        function addIng(){ document.getElementById('ingList').insertAdjacentHTML('beforeend', renderIngLinha()); }
+
+        function saveR(idx) {
+            const nomes = document.querySelectorAll('.in-nome');
+            const qtds = document.querySelectorAll('.in-qtd');
+            let ings = [];
+            nomes.forEach((n, i) => { if(n.value) ings.push({nome: n.value, qtd: parseFloat(qtds[i].value)}); });
+
+            const data = {
+                nome: document.getElementById('rNome').value,
+                rende: parseFloat(document.getElementById('rRende').value),
+                foto: tempImg || (idx !== null ? db.receitas[idx].foto : ""),
+                ings: ings,
+                pSugerido: (idx !== null ? db.receitas[idx].pSugerido : 0)
+            };
+
+            if(idx !== null) db.receitas[idx] = data; else db.receitas.push(data);
+            save(); tempImg = ""; renderEstoque(document.getElementById('modalBody'));
+        }
+
+        // --- MÓDULO ORÇAMENTO ---
+        function renderOrcamento(el) {
+            const mes = viewDate.getMonth();
+            const ano = viewDate.getFullYear();
+            const mesNome = viewDate.toLocaleString('pt-br', { month: 'long' });
+
+            // Cálculos Automáticos baseados em pedidos ENTREGUES no mês
+            let ganhosMes = db.pedidos
+                .filter(p => p.status === 'entregue' && new Date(p.data).getMonth() === mes && new Date(p.data).getFullYear() === ano)
+                .reduce((acc, p) => acc + (p.valorTotal || 0), 0);
+            
+            // Gastos (Produção no mês) - aqui simplificado como gastos manuais registrados
+            let gastosMes = db.financeiroManual[`${mes}-${ano}`]?.gastos || 0;
+            
+            el.innerHTML = `
+                <div class="finance-header">
+                    <button class="btn" onclick="changeMonth(-1)">◀</button>
+                    <h3 class="titulo">${mesNome.toUpperCase()} ${ano}</h3>
+                    <button class="btn" onclick="changeMonth(1)">▶</button>
+                </div>
+                <div class="finance-box">
+                    <div class="stat" style="background:#4caf50">Ganhos<br><input type="number" step="0.01" value="${ganhosMes.toFixed(2)}" readonly style="color:white; text-align:center; border:none; background:transparent"></div>
+                    <div class="stat" style="background:#f44336">Gastos<br><input type="number" step="0.01" value="${gastosMes}" onchange="updateGastoManual(${mes}, ${ano}, this.value)" style="color:white; text-align:center; border:none; background:transparent"></div>
+                    <div class="stat" style="background:#2196f3">Lucro<br>R$ ${(ganhosMes - gastosMes).toFixed(2)}</div>
+                </div>
+
+                <h3 class="titulo">Valor Sugerido de Venda</h3>
+                <table style="width:100%; border-collapse: collapse;">
+                    <thead><tr style="text-align:left"><th>Doce</th><th>Custo un.</th><th>Valor Venda</th></tr></thead>
+                    <tbody>
+                        ${db.receitas.map((r, i) => {
+                            let custoT = 0;
+                            r.ings.forEach(ing => {
+                                let p = db.produtos.find(prod => prod.nome === ing.nome);
+                                if(p) custoT += (p.valor / p.qtd) * ing.qtd;
+                            });
+                            let custoU = custoT / r.rende;
+                            let sug = r.pSugerido || (custoU * 3);
+                            return `<tr><td>${r.nome}</td><td>R$ ${custoU.toFixed(2)}</td><td><input type="number" value="${sug.toFixed(2)}" onchange="updatePSug(${i}, this.value)"></td></tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function changeMonth(dir) { viewDate.setMonth(viewDate.getMonth() + dir); renderOrcamento(document.getElementById('modalBody')); }
+        function updateGastoManual(m, a, v) { 
+            if(!db.financeiroManual[`${m}-${a}`]) db.financeiroManual[`${m}-${a}`] = {gastos: 0};
+            db.financeiroManual[`${m}-${a}`].gastos = parseFloat(v);
+            save(); renderOrcamento(document.getElementById('modalBody'));
+        }
+        function updatePSug(i, v) { db.receitas[i].pSugerido = parseFloat(v); save(); }
+
+        // --- MÓDULO VENDAS & CALENDÁRIO ---
+        function renderVendas(el) {
+            const mes = viewDate.getMonth();
+            const ano = viewDate.getFullYear();
+            const mesNome = viewDate.toLocaleString('pt-br', { month: 'long' });
+
+            el.innerHTML = `
+                <div class="cal-nav">
+                    <button class="btn" onclick="changeMonthCal(-1)">◀</button>
+                    <h3 class="titulo">${mesNome.toUpperCase()} ${ano}</h3>
+                    <button class="btn" onclick="changeMonthCal(1)">▶</button>
+                </div>
+                <div class="cal-grid" id="calendar"></div>
+                <button class="btn btn-add" style="width:100%; margin-top:20px" onclick="formPedido()">+ NOVO PEDIDO</button>
+                <button class="btn btn-verde" style="width:100%" onclick="formCliente()">+ NOVO CLIENTE</button>
+            `;
+            buildCalendar(mes, ano);
+        }
+
+        function changeMonthCal(dir) { viewDate.setMonth(viewDate.getMonth() + dir); renderVendas(document.getElementById('modalBody')); }
+
+        function buildCalendar(m, a) {
+            const cal = document.getElementById('calendar');
+            const firstDay = new Date(a, m, 1).getDay();
+            const daysInMonth = new Date(a, m + 1, 0).getDate();
+            const hoje = new Date();
+
+            for(let i=0; i<firstDay; i++) cal.innerHTML += `<div></div>`;
+            for(let d=1; d<=daysInMonth; d++) {
+                const tem = db.pedidos.some(p => {
+                    const pd = new Date(p.data);
+                    return pd.getDate() === d && pd.getMonth() === m && pd.getFullYear() === a;
+                });
+                const isHoje = d === hoje.getDate() && m === hoje.getMonth() && a === hoje.getFullYear();
+                cal.innerHTML += `<div class="dia ${tem?'tem-pedido':''} ${isHoje?'hoje':''}" onclick="showDayOrders(${d},${m},${a})">${d}</div>`;
+            }
+        }
+
+        function showDayOrders(d, m, a) {
+            const dateStr = new Date(a,m,d).toISOString().split('T')[0];
+            const orders = db.pedidos.filter(p => p.data === dateStr);
+            if(orders.length === 0) return alert("Nenhum pedido para este dia.");
+
+            let html = `<h3 class="titulo">Pedidos de ${d}/${m+1}</h3>`;
+            orders.forEach((p, i) => {
+                html += `
+                    <div style="background:rgba(0,0,0,0.05); padding:15px; border-radius:15px; margin-bottom:10px">
+                        <b>${p.cliente}</b> - ${p.produto} (${p.qtd}un)<br>
+                        Total: R$ ${p.valorTotal.toFixed(2)} - Status: <b>${p.status.toUpperCase()}</b><br>
+                        <button class="btn btn-verde" style="padding:5px 10px" onclick="statusPed('${p.id}', 'entregue')">ENTREGUE</button>
+                        <button class="btn btn-add" style="padding:5px 10px" onclick="formPedido('${p.id}')">EDITAR</button>
+                        <button class="btn btn-rosa" style="padding:5px 10px" onclick="statusPed('${p.id}', 'cancelado')">CANCELAR</button>
+                    </div>
+                `;
+            });
+            html += `<button class="btn" style="width:100%" onclick="openModal('vendas')">FECHAR</button>`;
+            document.getElementById('modalBody').innerHTML = html;
+        }
+
+        function statusPed(id, status) {
+            const p = db.pedidos.find(x => x.id === id);
+            p.status = status;
+            save(); alert(`Pedido marcado como ${status}`); openModal('vendas');
+        }
+
+        function formPedido(editId = null) {
+            const p = editId ? db.pedidos.find(x => x.id === editId) : {id: Date.now().toString(), cliente:'', produto:'', qtd: 1, frete: 0, valorTotal: 0, data: new Date().toISOString().split('T')[0], status:'pendente'};
+            
+            document.getElementById('modalBody').innerHTML = `
+                <h3 class="titulo">${editId ? 'Editar' : 'Novo'} Pedido</h3>
+                <input list="cList" id="pCli" value="${p.cliente}" placeholder="Cliente">
+                <input list="rList" id="pProd" value="${p.produto}" placeholder="Produto" onchange="calcTotalPed()">
+                <input type="number" id="pQtd" value="${p.qtd}" placeholder="Quantidade" oninput="calcTotalPed()">
+                <input type="number" id="pFrete" value="${p.frete}" placeholder="Custo de Envio (R$)" oninput="calcTotalPed()">
+                <label>VALOR TOTAL A PAGAR:</label>
+                <input type="number" id="pTotal" value="${p.valorTotal}" placeholder="R$">
+                <input type="date" id="pData" value="${p.data}">
+                <button class="btn btn-verde" style="width:100%" onclick="savePedido('${p.id}')">FINALIZAR PEDIDO</button>
+                <datalist id="cList">${db.clientes.map(c => `<option value="${c.nome}">`).join('')}</datalist>
+                <datalist id="rList">${db.receitas.map(r => `<option value="${r.nome}">`).join('')}</datalist>
+            `;
+        }
+
+        function calcTotalPed() {
+            const prodNome = document.getElementById('pProd').value;
+            const qtd = parseFloat(document.getElementById('pQtd').value || 0);
+            const frete = parseFloat(document.getElementById('pFrete').value || 0);
+            const receita = db.receitas.find(r => r.nome === prodNome);
+            
+            if(receita) {
+                // Preço unitário sugerido ou automático
+                let precoU = receita.pSugerido || 0;
+                if(precoU === 0) {
+                     let custoT = 0;
+                     receita.ings.forEach(ing => {
+                        let p = db.produtos.find(prod => prod.nome === ing.nome);
+                        if(p) custoT += (p.valor / p.qtd) * ing.qtd;
+                     });
+                     precoU = (custoT / receita.rende) * 3;
+                }
+                document.getElementById('pTotal').value = (precoU * qtd + frete).toFixed(2);
+            }
+        }
+
+        function savePedido(id) {
+            const ped = {
+                id,
+                cliente: document.getElementById('pCli').value,
+                produto: document.getElementById('pProd').value,
+                qtd: parseFloat(document.getElementById('pQtd').value),
+                frete: parseFloat(document.getElementById('pFrete').value),
+                valorTotal: parseFloat(document.getElementById('pTotal').value),
+                data: document.getElementById('pData').value,
+                status: 'pendente'
+            };
+            const idx = db.pedidos.findIndex(x => x.id === id);
+            if(idx > -1) db.pedidos[idx] = ped; else db.pedidos.push(ped);
+            save(); alert("Pedido Registrado!"); openModal('vendas');
+        }
+
+        function formCliente() {
+            document.getElementById('modalBody').innerHTML = `
+                <h3 class="titulo">Novo Cliente</h3>
+                <input id="cnome" placeholder="Nome">
+                <input id="cloc" placeholder="Local">
+                <input id="ccont" placeholder="Contato">
+                <button class="btn btn-verde" style="width:100%" onclick="saveCli()">SALVAR CLIENTE</button>
+            `;
+        }
+        function saveCli() {
+            db.clientes.push({nome: document.getElementById('cnome').value, local: document.getElementById('cloc').value, contato: document.getElementById('ccont').value});
+            save(); alert("Cliente Salvo!"); openModal('vendas');
+        }
+    </script>
+</body>
+</html>
